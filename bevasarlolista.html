@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bevásárlólista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, made for one hand in a shop aisle.
+   IDEA: the handwritten note itself, lying on the olive tablecloth.
+   PICTURE: the paper list is the picture; a tick strikes a pen line through the item.
+   COLOUR and TYPE: paper white, ballpoint blue ink, olive green cloth; Patrick Hand items, Nunito Sans labels.
+   LAYOUT: one column note, aisles in walking order, floor dividers, sticky progress bar. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9e6dc,#141a12);
+  --paper:light-dark(#fffdf7,#1f251c);
+  --ink:light-dark(#1d3a9e,#9fb6ff);
+  --text:light-dark(#1b1d24,#ecebe4);
+  --muted:light-dark(#6c6f62,#a3a898);
+  --olive:light-dark(#55683a,#9db37a);
+  --oliveSoft:light-dark(#dfe5cf,#2b3423);
+  --rule:light-dark(#cfd9ea,#2f3a4d);
+  --done:light-dark(#9a9c92,#6f7468);
+  --strike:light-dark(#c0392b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(circle at 12% 8%,var(--oliveSoft) 0 140px,transparent 141px),radial-gradient(circle at 92% 70%,var(--oliveSoft) 0 180px,transparent 181px)}
+.wrap{max-width:620px;margin:0 auto;padding:16px max(4vw,12px) 60px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 10px;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:400 40px/1.05 "Patrick Hand",cursive;color:var(--ink);margin:0;flex:1}
+.count{font-weight:700;color:var(--olive);white-space:nowrap}
+.bar{height:10px;border-radius:6px;background:var(--oliveSoft);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--olive);border-radius:6px;transition:width .35s ease}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select,input{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--olive);background:transparent;color:var(--olive);font-weight:700;cursor:pointer}
+.btn.on{background:var(--olive);color:var(--paper)}
+.btn:focus-visible,.item:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.paper{background:var(--paper);border-radius:6px;padding:8px 18px 18px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 14px 30px -18px rgba(40,50,20,.45);transform:rotate(-.3deg)}
+.floor{display:flex;align-items:center;gap:10px;margin:22px 0 4px;color:var(--olive);font-weight:700;font-size:14px}
+.floor::after{content:"";flex:1;border-top:2px dashed var(--olive);opacity:.5}
+.sec{margin-top:14px}
+.sec h2{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;font-size:15px;font-weight:700;color:var(--muted)}
+.sec h2 b{font-weight:600;font-size:13px;margin-left:auto;white-space:nowrap}
+.sec.all h2{color:var(--olive)}
+ul{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 4px;border-bottom:1.5px solid var(--rule);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.box{flex:none;width:28px;height:28px;border:2.5px solid var(--ink);border-radius:7px;display:grid;place-items:center;transition:background .2s}
+.box svg{width:18px;height:18px;stroke:var(--paper);stroke-width:3.5;fill:none;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .25s ease}
+.lbl{flex:1;font:400 24px/1.15 "Patrick Hand",cursive;color:var(--ink);position:relative}
+.lbl span{position:relative;display:inline}
+.lbl span::after{content:"";position:absolute;left:-3px;right:-3px;top:55%;height:2.5px;background:var(--strike);border-radius:2px;transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+.lbl small{display:block;font:13px/1.3 "Nunito Sans",sans-serif;color:var(--muted)}
+.item.done .box{background:var(--done);border-color:var(--done)}
+.item.done .box svg{stroke-dashoffset:0}
+.item.done .lbl{color:var(--done)}
+.item.done .lbl span::after{transform:scaleX(1)}
+.del{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;border-radius:22px}
+.hide .item.done{display:none}
+.hide .sec.all{display:none}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.add input{flex:2 1 180px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);color:var(--text)}
+.add select{flex:1 1 140px;min-height:44px;padding:0 8px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);color:var(--text)}
+.note{font-size:13px;color:var(--muted);margin:16px 2px 0}
+.empty{text-align:center;padding:30px 0 10px;font:400 28px/1.2 "Patrick Hand",cursive;color:var(--olive);display:none}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:10;padding:20px}
+.dlg.open{display:grid}
+.dlg div{background:var(--paper);border-radius:14px;padding:20px;max-width:340px;width:100%}
+.dlg p{margin:0 0 16px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="row"><h1>Bevásárlólista</h1><span class="count" id="count"></span></div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="tools">
+      <button class="btn" id="hideBtn" type="button">Megvettek elrejtése</button>
+      <button class="btn" id="resetBtn" type="button">Újrakezdés</button>
+    </div>
+  </div>
+
+  <div class="paper" id="list"></div>
+  <p class="empty" id="empty">Minden megvan! ♥</p>
+
+  <form class="add" id="addForm">
+    <input id="newName" placeholder="Új tétel…" autocomplete="off" aria-label="Új tétel neve">
+    <select id="newSec" aria-label="Melyik részleg"></select>
+    <button class="btn on" type="submit">Hozzáad</button>
+  </form>
+  <p class="note">Koppints egy tételre, és áthúzza. A pipák ezen a készüléken megmaradnak, akkor is, ha bezárod az oldalt.</p>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div>
+  <p>Minden pipát törölsz, és újrakezded a listát?</p>
+  <div class="row"><button class="btn on" id="yes" type="button">Igen, újra</button><button class="btn" id="no" type="button">Mégse</button></div>
+</div></div>
+
+<script>
+{
+const SECTIONS=[
+  {id:'zold',floor:'Felső szint',name:'Zöldség, gyümölcs',items:[['alma','Alma'],['gyum','Gyümölcs'],['hagyma','Fehér hagyma']]},
+  {id:'pek',name:'Pékáru',items:[['kenyer','Kenyér'],['kifli','Kifli']]},
+  {id:'tej',name:'Tejtermék, hűtős',items:[['tejfol','Tejföl'],['tej','Sovány tej','sima'],['margarin','Sütőmargarin'],['sajtkrem','Sajtkrém','kenősajt']]},
+  {id:'kave',name:'Kávé, szárazáru',items:[['kave','Kávé','ez lemaradt a papírról'],['griz','Gríz','Weicht']]},
+  {id:'konz',name:'Konzerv, savanyúság',items:[['uborka','Savanyú uborka'],['kompot','Mandarinkompót','ha van']]},
+  {id:'papir',name:'Papíráru',items:[]},
+  {id:'furdo',name:'Fürdőszoba, pipere',items:[['szajviz','Szájvíz'],['fogkefe','Fogkefe','neked is ♥'],['tusfurdo','Tusfürdő','valami jó illatú']]},
+  {id:'tiszt',name:'Tisztítószer, illatosító',items:[['illat','Illatosító – utántöltő']]},
+  {id:'hus',floor:'Alsó szint',name:'Hús, felvágott',items:[['hus','Húsféle'],['szalami','Szalámi / sonka']]},
+  {id:'udito',name:'Üdítő',items:[['udito','Üdítő']]},
+  {id:'nasi',name:'Nasi, édesség, szószok',items:[['nasi','Nasi'],['munkaed','Munkaédesség'],['spekul','Spekulatius']]},
+  {id:'kassza',name:'Kassza',items:[['dohany','Dohány + papír']]}
+];
+const KEY='bevlista-2026-12';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+const st=Object.assign({done:{},extra:[],hide:false},load());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=document.getElementById('list');
+const tick='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+const sel=document.getElementById('newSec');
+sel.innerHTML=SECTIONS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+
+function itemsOf(s){
+  return s.items.map(([id,name,note])=>({id,name,note,extra:false}))
+    .concat(st.extra.filter(e=>e.sec===s.id).map(e=>({id:e.id,name:e.name,extra:true})));
+}
+function render(){
+  let html='',total=0,got=0;
+  for(const s of SECTIONS){
+    const its=itemsOf(s);
+    if(s.floor) html+=`<div class="floor">${esc(s.floor)}</div>`;
+    if(!its.length) continue;
+    const d=its.filter(i=>st.done[i.id]).length;
+    total+=its.length;got+=d;
+    html+=`<section class="sec${d===its.length?' all':''}"><h2>${esc(s.name)}<b>${d}/${its.length}</b></h2><ul>`+
+      its.map(i=>`<li class="item${st.done[i.id]?' done':''}" data-id="${esc(i.id)}" tabindex="0" role="checkbox" aria-checked="${!!st.done[i.id]}">
+        <span class="box">${tick}</span>
+        <span class="lbl"><span>${esc(i.name)}</span>${i.note?`<small>${esc(i.note)}</small>`:''}</span>
+        ${i.extra?`<button class="del" type="button" data-del="${esc(i.id)}" aria-label="Törlés">×</button>`:''}
+      </li>`).join('')+`</ul></section>`;
+  }
+  list.innerHTML=html;
+  document.getElementById('count').textContent=`${got} / ${total}`;
+  document.getElementById('fill').style.width=(total?got/total*100:0)+'%';
+  document.body.classList.toggle('hide',st.hide);
+  const hb=document.getElementById('hideBtn');
+  hb.classList.toggle('on',st.hide);
+  hb.textContent=st.hide?'Megvettek mutatása':'Megvettek elrejtése';
+  document.getElementById('empty').style.display=(total&&got===total)?'block':'none';
+}
+function toggle(id){
+  if(st.done[id]) delete st.done[id]; else st.done[id]=Date.now();
+  save();render();
+  const el=list.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if(el) el.focus({preventScroll:true});
+}
+list.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){const id=del.dataset.del;st.extra=st.extra.filter(x=>x.id!==id);delete st.done[id];save();render();return}
+  const it=e.target.closest('.item');
+  if(it) toggle(it.dataset.id);
+});
+list.addEventListener('keydown',e=>{
+  const it=e.target.closest('.item');
+  if(it&&(e.key===' '||e.key==='Enter')){e.preventDefault();toggle(it.dataset.id)}
+});
+document.getElementById('hideBtn').addEventListener('click',()=>{st.hide=!st.hide;save();render()});
+const dlg=document.getElementById('dlg');
+document.getElementById('resetBtn').addEventListener('click',()=>{dlg.classList.add('open');document.getElementById('no').focus()});
+document.getElementById('no').addEventListener('click',()=>dlg.classList.remove('open'));
+document.getElementById('yes').addEventListener('click',()=>{st.done={};st.hide=false;save();render();dlg.classList.remove('open')});
+document.getElementById('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const inp=document.getElementById('newName');
+  const name=inp.value.trim();
+  if(!name) return;
+  st.extra.push({id:'x'+Date.now(),name,sec:sel.value});
+  inp.value='';save();render();
+});
+render();
+}
+</script>
+</body>
+</html>
