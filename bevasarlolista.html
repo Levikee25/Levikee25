@@ -70,6 +70,14 @@ ul{list-style:none;margin:0;padding:0}
 .dlg.open{display:grid}
 .dlg div{background:var(--paper);border-radius:14px;padding:20px;max-width:340px;width:100%}
 .dlg p{margin:0 0 16px;font-weight:600}
+.who{display:inline-block;margin-left:8px;font:600 12px/1 "Nunito Sans",sans-serif;color:var(--olive);background:var(--oliveSoft);padding:4px 8px;border-radius:10px;vertical-align:middle}
+.status{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+.status.warn{color:var(--strike)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 10px 10px 16px;border-radius:24px;display:none;align-items:center;gap:10px;z-index:20;max-width:92vw}
+.toast.open{display:flex}
+.toast button{min-height:36px;border:0;border-radius:18px;padding:0 12px;background:var(--olive);color:#fff;font-weight:700}
+.ro .del,.ro .add{display:none}
+.emptyList{padding:24px 4px;text-align:center;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -80,111 +88,171 @@ ul{list-style:none;margin:0;padding:0}
     <div class="bar"><i id="fill"></i></div>
     <div class="tools">
       <button class="btn" id="hideBtn" type="button">Megvettek elrejtése</button>
-      <button class="btn" id="resetBtn" type="button">Újrakezdés</button>
+      <button class="btn" id="clearBtn" type="button">Kész – kipipáltak törlése</button>
     </div>
+    <div class="status" id="status">Lista betöltése…</div>
   </div>
 
-  <div class="paper" id="list"></div>
-  <p class="empty" id="empty">Minden megvan! ♥</p>
-
   <form class="add" id="addForm">
-    <input id="newName" placeholder="Új tétel…" autocomplete="off" aria-label="Új tétel neve">
+    <input id="newName" placeholder="Mit kell még venni?" autocomplete="off" aria-label="Új tétel neve">
     <select id="newSec" aria-label="Melyik részleg"></select>
     <button class="btn on" type="submit">Hozzáad</button>
   </form>
-  <p class="note">Koppints egy tételre, és áthúzza. A pipák ezen a készüléken megmaradnak, akkor is, ha bezárod az oldalt.</p>
+
+  <div class="paper" id="list" style="margin-top:16px"></div>
+  <p class="empty" id="empty">Minden megvan! ♥</p>
+  <p class="note">Koppints egy tételre, és áthúzza. A lista közös: amit bárki hozzáad vagy kipipál, az a többieknél is azonnal megjelenik. Új tételnél a részleget magától kitalálja, de átállíthatod.</p>
 </div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div>
-  <p>Minden pipát törölsz, és újrakezded a listát?</p>
-  <div class="row"><button class="btn on" id="yes" type="button">Igen, újra</button><button class="btn" id="no" type="button">Mégse</button></div>
+  <p>Törlöd a listáról az összes kipipált tételt? Mindenkinél eltűnnek.</p>
+  <div class="row"><button class="btn on" id="yes" type="button">Igen, törlöm</button><button class="btn" id="no" type="button">Mégse</button></div>
 </div></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden>Visszavon</button></div>
 
 <script>
 {
 const SECTIONS=[
-  {id:'zold',floor:'Felső szint',name:'Zöldség, gyümölcs',items:[['alma','Alma'],['gyum','Gyümölcs'],['hagyma','Fehér hagyma']]},
-  {id:'pek',name:'Pékáru',items:[['kenyer','Kenyér'],['kifli','Kifli']]},
-  {id:'tej',name:'Tejtermék, hűtős',items:[['tejfol','Tejföl'],['tej','Sovány tej','sima'],['margarin','Sütőmargarin'],['sajtkrem','Sajtkrém','kenősajt']]},
-  {id:'kave',name:'Kávé, szárazáru',items:[['kave','Kávé','ez lemaradt a papírról'],['griz','Gríz','Weicht']]},
-  {id:'konz',name:'Konzerv, savanyúság',items:[['uborka','Savanyú uborka'],['kompot','Mandarinkompót','ha van']]},
-  {id:'papir',name:'Papíráru',items:[]},
-  {id:'furdo',name:'Fürdőszoba, pipere',items:[['szajviz','Szájvíz'],['fogkefe','Fogkefe','neked is ♥'],['tusfurdo','Tusfürdő','valami jó illatú']]},
-  {id:'tiszt',name:'Tisztítószer, illatosító',items:[['illat','Illatosító – utántöltő']]},
-  {id:'hus',floor:'Alsó szint',name:'Hús, felvágott',items:[['hus','Húsféle'],['szalami','Szalámi / sonka']]},
-  {id:'udito',name:'Üdítő',items:[['udito','Üdítő']]},
-  {id:'nasi',name:'Nasi, édesség, szószok',items:[['nasi','Nasi'],['munkaed','Munkaédesség'],['spekul','Spekulatius']]},
-  {id:'kassza',name:'Kassza',items:[['dohany','Dohány + papír']]}
+  {id:'zold',floor:'Felső szint',name:'Zöldség, gyümölcs',kw:['alma','korte','banan','narancs','mandarin','citrom','szolo','gyumolcs','zoldseg','hagyma','krumpli','pityoka','burgonya','paradicsom','paprika','uborka','repa','salata','kaposzta','gomba','olaj','cukkini','brokkoli','kivi','eper','dinnye','avokado','petrezselyem']},
+  {id:'pek',name:'Pékáru',kw:['kenyer','kifli','zsemle','kalacs','pogacsa','bagett','croissant','buci','toast','perec','peksuti','kakaoscsiga','kiflit']},
+  {id:'tej',name:'Tejtermék, hűtős',kw:['tej','joghurt','sajt','vaj','margarin','tojas','turo','tejszin','kefir','puding','mascarpone','mozzarella']},
+  {id:'kave',name:'Kávé, szárazáru',kw:['kave','tea','griz','liszt','cukor','rizs','teszta','fuszer','zab','muzli','kakao','bors','olajbogyo','pehely']},
+  {id:'konz',name:'Konzerv, savanyúság',kw:['konzerv','kompot','savany','bab','kukorica','borso','lekvar','tonhal','pastetom','befott','csemege']},
+  {id:'papir',name:'Papíráru',kw:['papirtorlo','wc','toalettpapir','zsebkendo','szalveta','popsitorlo']},
+  {id:'furdo',name:'Fürdőszoba, pipere',kw:['sampon','tusfurdo','szappan','fogkrem','fogkefe','szajviz','dezodor','borotva','balzsam','tampon','betet','vatta','krem','fogselyem','testapolo']},
+  {id:'tiszt',name:'Tisztítószer, illatosító',kw:['mosogato','moso','obl','tisztito','illatosito','hypo','szivacs','szemetes','zsak','domestos','ablak','sikal','folt']},
+  {id:'hus',floor:'Alsó szint',name:'Hús, felvágott',kw:['hus','csirke','serte','marha','daralt','kolbasz','szalami','sonka','virsli','szalonna','felvagott','parizsi','pulyka','karaj','comb']},
+  {id:'udito',name:'Üdítő',kw:['udito','viz','szoda','cola','kola','juice','sor','nektar','szorp']},
+  {id:'nasi',name:'Nasi, édesség, szószok',kw:['nasi','chips','csoki','keksz','edesseg','ketchup','majonez','mustar','spekulatius','cukorka','ropi','gumicukor','napolyi','szosz','torta','fagyi']},
+  {id:'kassza',name:'Kassza',kw:['dohany','cigi','cigaretta','ongyujto','filter']},
+  {id:'egyeb',name:'Egyéb',kw:[]}
 ];
-const KEY='bevlista-2026-12';
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
-const st=Object.assign({done:{},extra:[],hide:false},load());
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const list=document.getElementById('list');
+const ORDER=['kassza','konz','papir','nasi','tej','furdo','tiszt','hus','pek','kave','udito','zold'];
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const guess=name=>{const n=norm(name);for(const id of ORDER){const s=SECTIONS.find(x=>x.id===id);if(s.kw.some(k=>n.includes(k)))return id}return 'egyeb'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
 const tick='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CACHE='bevlista-cache',PREF='bevlista-hide';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const sel=document.getElementById('newSec');
+let items=ls.get(CACHE,[]);   // [{id,name,sec,note,done,by,at}]
+let hide=ls.get(PREF,false);
+let db=null,user=null,me=null,mode='loading',names={},readOnly=false;
+
+const sel=$('newSec');
 sel.innerHTML=SECTIONS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+let secTouched=false;
+$('newName').addEventListener('input',e=>{if(!secTouched)sel.value=guess(e.target.value)});
+sel.addEventListener('change',()=>{secTouched=true});
 
-function itemsOf(s){
-  return s.items.map(([id,name,note])=>({id,name,note,extra:false}))
-    .concat(st.extra.filter(e=>e.sec===s.id).map(e=>({id:e.id,name:e.name,extra:true})));
+function setStatus(t,warn){const el=$('status');el.textContent=t;el.classList.toggle('warn',!!warn)}
+let toastT;
+function toast(msg,undo){
+  $('toastMsg').textContent=msg;const b=$('toastBtn');b.hidden=!undo;b.onclick=()=>{undo();$('toast').classList.remove('open')};
+  $('toast').classList.add('open');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('open'),undo?6000:3500);
 }
+
 function render(){
   let html='',total=0,got=0;
   for(const s of SECTIONS){
-    const its=itemsOf(s);
+    const its=items.filter(i=>(SECTIONS.some(x=>x.id===i.sec)?i.sec:'egyeb')===s.id).sort((a,b)=>(a.at||0)-(b.at||0));
     if(s.floor) html+=`<div class="floor">${esc(s.floor)}</div>`;
     if(!its.length) continue;
-    const d=its.filter(i=>st.done[i.id]).length;
-    total+=its.length;got+=d;
+    const d=its.filter(i=>i.done).length;total+=its.length;got+=d;
     html+=`<section class="sec${d===its.length?' all':''}"><h2>${esc(s.name)}<b>${d}/${its.length}</b></h2><ul>`+
-      its.map(i=>`<li class="item${st.done[i.id]?' done':''}" data-id="${esc(i.id)}" tabindex="0" role="checkbox" aria-checked="${!!st.done[i.id]}">
+      its.map(i=>{
+        const who=i.by&&i.by!==me&&names[i.by]?`<span class="who">${esc(names[i.by])}</span>`:'';
+        return `<li class="item${i.done?' done':''}" data-id="${esc(i.id)}" tabindex="0" role="checkbox" aria-checked="${!!i.done}">
         <span class="box">${tick}</span>
-        <span class="lbl"><span>${esc(i.name)}</span>${i.note?`<small>${esc(i.note)}</small>`:''}</span>
-        ${i.extra?`<button class="del" type="button" data-del="${esc(i.id)}" aria-label="Törlés">×</button>`:''}
-      </li>`).join('')+`</ul></section>`;
+        <span class="lbl"><span>${esc(i.name)}</span>${who}${i.note?`<small>${esc(i.note)}</small>`:''}</span>
+        <button class="del" type="button" data-del="${esc(i.id)}" aria-label="Törlés">×</button></li>`}).join('')+`</ul></section>`;
   }
-  list.innerHTML=html;
-  document.getElementById('count').textContent=`${got} / ${total}`;
-  document.getElementById('fill').style.width=(total?got/total*100:0)+'%';
-  document.body.classList.toggle('hide',st.hide);
-  const hb=document.getElementById('hideBtn');
-  hb.classList.toggle('on',st.hide);
-  hb.textContent=st.hide?'Megvettek mutatása':'Megvettek elrejtése';
-  document.getElementById('empty').style.display=(total&&got===total)?'block':'none';
+  if(!total&&mode!=='loading') html+=`<p class="emptyList">A lista üres. Írd be fent, mit kell venni.</p>`;
+  $('list').innerHTML=html;
+  $('count').textContent=`${got} / ${total}`;
+  $('fill').style.width=(total?got/total*100:0)+'%';
+  document.body.classList.toggle('hide',hide);
+  document.body.classList.toggle('ro',readOnly);
+  $('hideBtn').classList.toggle('on',hide);
+  $('hideBtn').textContent=hide?'Megvettek mutatása':'Megvettek elrejtése';
+  $('clearBtn').hidden=readOnly||!got;
+  $('empty').style.display=(total&&got===total)?'block':'none';
+}
+
+async function loadNames(){
+  if(!user)return;
+  const ids=[...new Set(items.map(i=>i.by).filter(b=>b&&b!==me&&!(b in names)))];
+  if(!ids.length)return;
+  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=(ps&&ps[id]&&ps[id].name)||'';names[id]=n;if(n)ch=true}if(ch)render()}catch(e){}
+}
+
+/* ---------- writes ---------- */
+const want={},busy={};
+async function flushDone(id){
+  if(busy[id])return;busy[id]=true;
+  try{while(id in want){const v=want[id];delete want[id];await db.doc('items/'+id).update({done:v})}}
+  catch(e){toast(e&&e.code==='invalid_argument'?'Ezt a listát csak nézni tudod.':'Nem sikerült menteni, próbáld újra.')}
+  finally{busy[id]=false}
 }
 function toggle(id){
-  if(st.done[id]) delete st.done[id]; else st.done[id]=Date.now();
-  save();render();
-  const el=list.querySelector(`[data-id="${CSS.escape(id)}"]`);
-  if(el) el.focus({preventScroll:true});
+  const it=items.find(i=>i.id===id);if(!it||readOnly)return;
+  if(mode==='db'){want[id]=!it.done;it.done=!it.done;render();flushDone(id)}
+  else{it.done=!it.done;ls.set(CACHE,items);render()}
+  const el=$('list').querySelector(`[data-id="${CSS.escape(id)}"]`);if(el)el.focus({preventScroll:true});
 }
-list.addEventListener('click',e=>{
-  const del=e.target.closest('[data-del]');
-  if(del){const id=del.dataset.del;st.extra=st.extra.filter(x=>x.id!==id);delete st.done[id];save();render();return}
-  const it=e.target.closest('.item');
-  if(it) toggle(it.dataset.id);
+async function remove(id){
+  const it=items.find(i=>i.id===id);if(!it)return;
+  const copy={...it};delete copy.id;
+  items=items.filter(i=>i.id!==id);render();
+  const restore=async()=>{if(mode==='db'){try{await db.doc('items/'+id).set(copy)}catch(e){toast('Nem sikerült visszaállítani.')}}else{items.push({id,...copy});ls.set(CACHE,items);render()}};
+  if(mode==='db'){try{await db.doc('items/'+id).delete()}catch(e){toast('Nem sikerült törölni.');return}}else ls.set(CACHE,items);
+  toast(`„${it.name}” törölve`,restore);
+}
+async function add(name,sec){
+  const data={name,sec,done:false,at:Date.now()};if(me)data.by=me;
+  if(mode==='db'){try{await db.collection('items').add(data)}catch(e){toast(e&&e.code==='quota_exceeded'?'Megtelt a lista, törölj belőle.':'Nem sikerült hozzáadni.')}}
+  else{items.push({id:'l'+Date.now(),...data});ls.set(CACHE,items);render()}
+}
+
+/* ---------- events ---------- */
+$('list').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');if(del){e.stopPropagation();remove(del.dataset.del);return}
+  const it=e.target.closest('.item');if(it)toggle(it.dataset.id);
 });
-list.addEventListener('keydown',e=>{
-  const it=e.target.closest('.item');
-  if(it&&(e.key===' '||e.key==='Enter')){e.preventDefault();toggle(it.dataset.id)}
+$('list').addEventListener('keydown',e=>{const it=e.target.closest('.item');if(it&&(e.key===' '||e.key==='Enter')){e.preventDefault();toggle(it.dataset.id)}});
+$('hideBtn').addEventListener('click',()=>{hide=!hide;ls.set(PREF,hide);render()});
+$('clearBtn').addEventListener('click',()=>{$('dlg').classList.add('open');$('no').focus()});
+$('no').addEventListener('click',()=>$('dlg').classList.remove('open'));
+$('yes').addEventListener('click',async()=>{
+  $('dlg').classList.remove('open');
+  const gone=items.filter(i=>i.done);items=items.filter(i=>!i.done);render();
+  if(mode==='db'){for(const i of gone){try{await db.doc('items/'+i.id).delete()}catch(e){}}}else ls.set(CACHE,items);
+  toast(`${gone.length} tétel törölve`);
 });
-document.getElementById('hideBtn').addEventListener('click',()=>{st.hide=!st.hide;save();render()});
-const dlg=document.getElementById('dlg');
-document.getElementById('resetBtn').addEventListener('click',()=>{dlg.classList.add('open');document.getElementById('no').focus()});
-document.getElementById('no').addEventListener('click',()=>dlg.classList.remove('open'));
-document.getElementById('yes').addEventListener('click',()=>{st.done={};st.hide=false;save();render();dlg.classList.remove('open')});
-document.getElementById('addForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const inp=document.getElementById('newName');
-  const name=inp.value.trim();
-  if(!name) return;
-  st.extra.push({id:'x'+Date.now(),name,sec:sel.value});
-  inp.value='';save();render();
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();const inp=$('newName');const name=inp.value.trim();if(!name)return;
+  add(name.slice(0,120),sel.value);inp.value='';secTouched=false;sel.value=guess('');inp.focus();
 });
+sel.value='egyeb';
 render();
+
+/* ---------- connect ---------- */
+(async()=>{
+  try{db=await window.claude?.use('db')}catch(e){db=null}
+  try{user=await window.claude?.use('user')}catch(e){user=null}
+  if(user){try{me=await user.id()}catch(e){}try{const w=await user.can('data.write');if(w===false)readOnly=true}catch(e){}}
+  if(!db){mode='local';setStatus(items.length?'Nem érem el a közös listát – a legutóbb látott állapot, a pipák csak ezen a készüléken mentődnek.':'Nem érem el a közös listát. Jelentkezz be a claude.ai-ra, hogy lásd.',true);render();return}
+  mode='db';
+  if(readOnly)setStatus('Ezt a listát csak nézni tudod.',true);
+  let timer=setTimeout(()=>setStatus(items.length?'Nincs kapcsolat – lehet, hogy nem a legfrissebb listát látod.':'Nem érem el a közös listát, ellenőrizd a netet.',true),10000);
+  db.collection('items').onSnapshot(snap=>{
+    items=snap.docs.map(d=>{const x=d.data()||{};return{id:d.id,name:String(x.name??''),sec:String(x.sec??'egyeb'),note:x.note?String(x.note):'',done:!!x.done,by:x.by?String(x.by):'',at:Number(x.at)||0}});
+    for(const id in want){const it=items.find(i=>i.id===id);if(it)it.done=want[id]}
+    if(!snap.metadata.fromCache){clearTimeout(timer);ls.set(CACHE,items);if(!readOnly)setStatus('Közös lista – élőben frissül.')}
+    render();loadNames();
+  },err=>{clearTimeout(timer);setStatus('A közös lista kapcsolata megszakadt. Nyisd meg újra az oldalt.',true)});
+})();
 }
 </script>
 </body>
