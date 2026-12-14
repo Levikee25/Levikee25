@@ -78,6 +78,21 @@ ul{list-style:none;margin:0;padding:0}
 .toast button{min-height:36px;border:0;border-radius:18px;padding:0 12px;background:var(--olive);color:#fff;font-weight:700}
 .ro .del,.ro .add{display:none}
 .emptyList{padding:24px 4px;text-align:center;color:var(--muted)}
+.photo{display:none;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px;min-height:52px;border-radius:14px;border:2px dashed var(--ink);background:var(--paper);color:var(--ink);font-weight:700;font-size:17px;cursor:pointer}
+.photo svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.photo.show{display:flex}
+.scan{display:none;background:var(--paper);border-radius:12px;padding:16px;margin-top:12px;border:1.5px solid var(--rule)}
+.scan.open{display:block}
+.scan img{display:block;max-height:160px;max-width:100%;border-radius:8px;margin:0 auto 12px}
+.scan h3{margin:0 0 6px;font-size:16px}
+.scan .msg{color:var(--muted);font-size:14px}
+.found{list-style:none;margin:6px 0 12px;padding:0}
+.found li{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--rule)}
+.found input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--olive)}
+.found .fn{flex:1;font:400 21px/1.15 "Patrick Hand",cursive;color:var(--ink)}
+.found .fn small{display:block;font:12px/1.3 "Nunito Sans",sans-serif;color:var(--muted)}
+.found select{flex:none;max-width:42%;min-height:40px;border-radius:8px;border:1.5px solid var(--rule);background:var(--paper);color:var(--text);font-size:14px}
+.ro .photo{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -98,6 +113,10 @@ ul{list-style:none;margin:0;padding:0}
     <select id="newSec" aria-label="Melyik részleg"></select>
     <button class="btn on" type="submit">Hozzáad</button>
   </form>
+
+  <button class="photo" id="photoBtn" type="button"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg>Lista fényképről</button>
+  <input type="file" id="photoIn" accept="image/*" hidden>
+  <div class="scan" id="scan" aria-live="polite"></div>
 
   <div class="paper" id="list" style="margin-top:16px"></div>
   <p class="empty" id="empty">Minden megvan! ♥</p>
@@ -209,8 +228,8 @@ async function remove(id){
   if(mode==='db'){try{await db.doc('items/'+id).delete()}catch(e){toast('Nem sikerült törölni.');return}}else ls.set(CACHE,items);
   toast(`„${it.name}” törölve`,restore);
 }
-async function add(name,sec){
-  const data={name,sec,done:false,at:Date.now()};if(me)data.by=me;
+async function add(name,sec,note){
+  const data={name,sec,done:false,at:Date.now()};if(note)data.note=note;if(me)data.by=me;
   if(mode==='db'){try{await db.collection('items').add(data)}catch(e){toast(e&&e.code==='quota_exceeded'?'Megtelt a lista, törölj belőle.':'Nem sikerült hozzáadni.')}}
   else{items.push({id:'l'+Date.now(),...data});ls.set(CACHE,items);render()}
 }
@@ -236,6 +255,65 @@ $('addForm').addEventListener('submit',e=>{
 });
 sel.value='egyeb';
 render();
+
+/* ---------- photo -> items ---------- */
+let sample=null,scanCtl=null,found=[];
+const scan=$('scan');
+const secOpts=v=>SECTIONS.map(s=>`<option value="${s.id}"${s.id===v?' selected':''}>${esc(s.name)}</option>`).join('');
+function closeScan(){scanCtl?.abort();scan.classList.remove('open');scan.innerHTML='';found=[];$('photoIn').value=''}
+$('photoBtn').addEventListener('click',()=>$('photoIn').click());
+$('photoIn').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f||!sample)return;
+  const url=URL.createObjectURL(f);
+  scan.classList.add('open');
+  scan.innerHTML=`<img alt="A lefotózott lista" src="${url}"><h3>Olvasom a listát…</h3><p class="msg">Ez fél perc is lehet.</p><div class="row" style="margin-top:12px"><button class="btn" type="button" id="scanStop">Mégse</button></div>`;
+  $('scanStop').onclick=closeScan;
+  scanCtl=new AbortController();
+  const secList=SECTIONS.map(s=>`${s.id} = ${s.name}`).join('\n');
+  const prompt=`A képen egy bevásárlólista van (lehet kézzel írt, nyomtatott, vagy képernyőkép egy üzenetről). Olvasd ki belőle a megvásárolandó tételeket, magyarul.
+- Írd a neveket nagy kezdőbetűvel, helyes ékezetekkel (pl. "GYÜMÖLCS" -> "Gyümölcs").
+- Ami zárójelben vagy megjegyzésként áll egy tétel mellett (márka, mennyiség, "neked is", "jó illatú"), az a note mezőbe kerüljön.
+- Az áthúzott vagy egyértelműen nem vásárlandó sorokat hagyd ki. Ha egy szó bizonytalan, írd a legvalószínűbb olvasatot, és a note-ba írd: "nem biztos".
+- Minden tételhez válassz részleget ezek közül (csak az azonosítót add vissza):
+${secList}
+Válaszolj csak egy JSON tömbbel, pl.: [{"name":"Alma","note":"","sec":"zold"},{"name":"Tejföl","note":"20%-os","sec":"tej"}]
+Ha a képen nincs bevásárlólista, válaszolj ezzel: []`;
+  try{
+    const res=await sample.json(prompt,{images:[f],signal:scanCtl.signal});
+    const have=new Set(items.map(i=>norm(i.name).trim()));
+    found=(Array.isArray(res)?res:[]).map(x=>{
+      const name=String(x&&x.name||'').trim().slice(0,120);
+      const sec=SECTIONS.some(s=>s.id===x?.sec)?x.sec:guess(name);
+      const dup=have.has(norm(name).trim());
+      return{name,note:String(x&&x.note||'').trim().slice(0,120),sec,on:!dup,dup};
+    }).filter(x=>x.name);
+    if(!found.length){scan.innerHTML=`<img alt="" src="${url}"><h3>Nem találtam tételeket a képen.</h3><p class="msg">Próbáld meg élesebben, egyenesebben, jobb fényben lefotózni.</p><div class="row" style="margin-top:12px"><button class="btn" type="button" id="scanX">Bezár</button></div>`;$('scanX').onclick=closeScan;return}
+    scan.innerHTML=`<h3>${found.length} tételt találtam</h3><p class="msg">Vedd ki a pipát, amit nem kérsz, és javítsd a részleget, ha kell.</p><ul class="found">`+
+      found.map((x,i)=>`<li><input type="checkbox" data-i="${i}" ${x.on?'checked':''} aria-label="${esc(x.name)}"><span class="fn">${esc(x.name)}<small>${esc([x.note,x.dup?'már rajta van a listán':''].filter(Boolean).join(' · '))}</small></span><select data-s="${i}" aria-label="Részleg">${secOpts(x.sec)}</select></li>`).join('')+
+      `</ul><div class="row"><button class="btn on" type="button" id="scanAdd">Hozzáadom</button><button class="btn" type="button" id="scanX">Mégse</button></div>`;
+    scan.querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>{found[c.dataset.i].on=c.checked});
+    scan.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{found[c.dataset.s].sec=c.value});
+    $('scanX').onclick=closeScan;
+    $('scanAdd').onclick=async()=>{
+      const pick=found.filter(x=>x.on);$('scanAdd').disabled=true;
+      for(const x of pick){await add(x.name,x.sec,x.note)}
+      closeScan();toast(`${pick.length} tétel hozzáadva a listához`);
+    };
+  }catch(err){
+    if(err&&err.code==='cancelled')return;
+    const m={not_granted:'Nem engedélyezted, hogy az oldal a Claude-ot használja.',rate_limited:'Most túl sok kérés ment, próbáld újra pár perc múlva.',image_rejected:'Ezt a képet nem tudom beolvasni, próbálj egy másikat.',session_expired:'Jelentkezz be újra a claude.ai-ra.',invalid_json:'Nem sikerült értelmezni a listát, próbáld újra.'}[err&&err.code]||'Nem sikerült beolvasni, próbáld újra.';
+    scan.innerHTML=`<h3>${esc(m)}</h3><div class="row" style="margin-top:12px"><button class="btn" type="button" id="scanX">Bezár</button></div>`;$('scanX').onclick=closeScan;
+    if(err&&['not_granted','sampling_disabled','images_unavailable','not_declared','capability_disabled','capability_removed'].includes(err.code))$('photoBtn').classList.remove('show');
+  }
+});
+(async()=>{
+  try{sample=await window.claude?.use('sample')}catch(e){sample=null}
+  if(!sample)return;
+  const lim=await sample.limits().catch(()=>null);
+  if(!lim||!lim.images){sample=null;return}
+  $('photoIn').accept=lim.images.mediaTypes.join(',');
+  $('photoBtn').classList.add('show');
+})();
 
 /* ---------- connect ---------- */
 (async()=>{
