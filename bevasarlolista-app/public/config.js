@@ -11,5 +11,5 @@ window.APP_CONFIG = {
     appId: "1:479159153339:web:658611be56c263ccaf6f9e"
   },
   // Melyik Gemini modellel olvassa a fényképet (sorban próbálja, ha valamelyik nem létezik).
-  aiModels: ["gemini-3.6-flash", "gemini-3-flash", "gemini-2.5-flash"]
+  aiModels: ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
 };
