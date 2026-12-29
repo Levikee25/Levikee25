@@ -4,9 +4,9 @@
 window.APP_CONFIG = {
   firebase: {
     apiKey: "IDE_AZ_API_KEY",
-    authDomain: "PROJEKT-ID.firebaseapp.com",
-    projectId: "PROJEKT-ID",
-    storageBucket: "PROJEKT-ID.firebasestorage.app",
+    authDomain: "bevasarlolista-73fd9.firebaseapp.com",
+    projectId: "bevasarlolista-73fd9",
+    storageBucket: "bevasarlolista-73fd9.firebasestorage.app",
     messagingSenderId: "000000000000",
     appId: "1:000000000000:web:0000000000000000"
   },
