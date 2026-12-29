@@ -1,0 +1,27 @@
+rules_version = '2';
+// Csak ez a két Google-fiók olvashatja és írhatja a listát.
+// Írd be a saját és a párod Gmail-címét (kisbetűvel), majd: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'ELSO.EMAIL@gmail.com',
+          'MASODIK.EMAIL@gmail.com'
+        ];
+    }
+
+    match /items/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120;
+    }
+
+    match /trips/{id} {
+      allow read, create, delete: if allowed();
+    }
+  }
+}

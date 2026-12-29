@@ -1,0 +1,110 @@
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9e6dc,#141a12);--paper:light-dark(#fffdf7,#1f251c);--ink:light-dark(#1d3a9e,#9fb6ff);
+  --text:light-dark(#1b1d24,#ecebe4);--muted:light-dark(#6c6f62,#a3a898);--olive:light-dark(#55683a,#9db37a);
+  --oliveSoft:light-dark(#dfe5cf,#2b3423);--rule:light-dark(#cfd9ea,#2f3a4d);--done:light-dark(#9a9c92,#6f7468);--strike:light-dark(#c0392b,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+[hidden]{display:none!important}
+.hand{font-family:"Patrick Hand","Segoe Print","Bradley Hand",cursive}
+h1{font:400 34px/1.1 "Patrick Hand","Segoe Print","Bradley Hand",cursive;color:var(--ink);margin:0;flex:1}
+button,select,input{font:inherit;font-size:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--olive);background:transparent;color:var(--olive);font-weight:700;cursor:pointer}
+.btn.on{background:var(--olive);color:var(--paper)}
+.btn.big{min-height:52px;font-size:17px;padding:0 24px}
+.btn.light{border-color:#fff;color:#fff}
+.btn:focus-visible,.item:focus-visible,select:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.link{background:none;border:0;color:var(--olive);font-weight:700;min-height:44px;cursor:pointer;padding:0 4px}
+
+/* bejelentkezés */
+.login{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;gap:10px}
+.login img{border-radius:22px;box-shadow:0 10px 30px -12px rgba(40,50,20,.5)}
+.login p{color:var(--muted);max-width:320px;margin:0 0 8px}
+.err{color:var(--strike)!important;font-size:14px}
+body.in .login{display:none}
+body:not(.in) #main{display:none}
+.setup{padding:40px 20px;max-width:520px;margin:auto}
+
+.wrap{max-width:640px;margin:0 auto;padding:8px 14px 40px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px}
+.count{font-weight:700;color:var(--olive);white-space:nowrap}
+.bar{height:8px;border-radius:6px;background:var(--oliveSoft);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--olive);transition:width .35s}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tab{flex:1;min-height:42px;border:0;border-radius:12px;background:var(--oliveSoft);color:var(--olive);font-weight:700;cursor:pointer}
+.tab.on{background:var(--olive);color:var(--paper)}
+
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.add input{flex:2 1 170px;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);color:var(--text)}
+.add select{flex:1 1 130px;min-height:46px;padding:0 8px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);color:var(--text)}
+.photoRow{display:flex;gap:8px;margin-top:10px}
+.photo{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:2px dashed var(--ink);background:var(--paper);color:var(--ink);font-weight:700;font-size:17px;cursor:pointer}
+.photo svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.status{font-size:13px;color:var(--strike);margin:6px 2px;min-height:0}
+.status:empty{display:none}
+
+.paper{background:var(--paper);border-radius:8px;padding:6px 16px 16px;margin-top:8px;box-shadow:0 14px 30px -18px rgba(40,50,20,.45)}
+.floor{display:flex;align-items:center;gap:10px;margin:18px 0 2px;color:var(--olive);font-weight:700;font-size:14px}
+.floor::after{content:"";flex:1;border-top:2px dashed var(--olive);opacity:.5}
+.sec{margin-top:12px}
+.sec h2{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;font-size:15px;color:var(--muted)}
+.sec h2 b{margin-left:auto;font-weight:600;font-size:13px}
+.sec.all h2{color:var(--olive)}
+ul{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border-bottom:1.5px solid var(--rule);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.box{flex:none;width:28px;height:28px;border:2.5px solid var(--ink);border-radius:7px;display:grid;place-items:center}
+.box svg{width:18px;height:18px;stroke:var(--paper);stroke-width:3.5;fill:none;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .25s}
+.lbl{flex:1;font:24px/1.15 "Patrick Hand","Segoe Print","Bradley Hand",cursive;color:var(--ink)}
+.lbl>span:first-child{position:relative}
+.lbl>span:first-child::after{content:"";position:absolute;left:-3px;right:-3px;top:55%;height:2.5px;background:var(--strike);border-radius:2px;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.lbl small{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--muted)}
+.who{display:inline-block;margin-left:8px;font:600 12px/1 system-ui,sans-serif;color:var(--olive);background:var(--oliveSoft);padding:4px 8px;border-radius:10px;vertical-align:middle}
+.item.done .box{background:var(--done);border-color:var(--done)}
+.item.done .box svg{stroke-dashoffset:0}
+.item.done .lbl{color:var(--done)}
+.item.done .lbl>span:first-child::after{transform:scaleX(1)}
+.del{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;border-radius:22px}
+.hide .item.done,.hide .sec.all{display:none}
+.empty{text-align:center;padding:24px 0 6px;font:26px/1.2 "Patrick Hand","Segoe Print","Bradley Hand",cursive;color:var(--olive)}
+.emptyList{padding:22px 4px;text-align:center;color:var(--muted)}
+
+.scan{background:var(--paper);border-radius:12px;padding:16px;margin-top:12px;border:1.5px solid var(--rule)}
+.scan img{display:block;max-height:180px;max-width:100%;border-radius:8px;margin:0 auto 12px}
+.scan h3{margin:0 0 4px;font-size:16px}
+.scan .msg{color:var(--muted);font-size:14px;margin:0 0 10px}
+.found li{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--rule)}
+.found input{width:24px;height:24px;flex:none;accent-color:var(--olive)}
+.found .fn{flex:1;font:20px/1.15 "Patrick Hand","Segoe Print","Bradley Hand",cursive;color:var(--ink)}
+.found .fn small{display:block;font:12px/1.3 system-ui,sans-serif;color:var(--muted)}
+.found select{flex:none;max-width:44%;min-height:40px;border-radius:8px;border:1.5px solid var(--rule);background:var(--paper);color:var(--text);font-size:14px}
+.found+.row{margin-top:12px}
+
+.trip{background:var(--paper);border-radius:12px;margin-top:10px;padding:4px 14px;border:1.5px solid var(--rule)}
+.trip summary{display:flex;flex-direction:column;min-height:52px;justify-content:center;cursor:pointer;list-style:none}
+.trip summary::-webkit-details-marker{display:none}
+.trip summary span{font-size:13px;color:var(--muted)}
+.trip li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:1px solid var(--rule)}
+.trip li small{color:var(--muted)}
+.trip .btn{margin:12px 0}
+.mini{flex:none;min-height:36px;border:1.5px solid var(--olive);background:none;color:var(--olive);border-radius:18px;padding:0 10px;font-weight:700;font-size:14px}
+
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:28px;font-size:14px;color:var(--muted)}
+.foot span{flex:1 1 100%}
+
+.cam{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
+.cam video{flex:1;width:100%;object-fit:cover;min-height:0}
+.camBar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px calc(18px + env(safe-area-inset-bottom))}
+.shutter{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;cursor:pointer}
+.shutter:active{transform:scale(.94)}
+
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:40;padding:20px}
+.dlg.open{display:grid}
+.dlg>div{background:var(--paper);border-radius:14px;padding:20px;max-width:360px;width:100%}
+.dlg p{margin:0 0 16px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 10px 10px 16px;border-radius:24px;display:none;align-items:center;gap:10px;z-index:50;max-width:92vw}
+.toast.open{display:flex}
+.toast button{min-height:36px;border:0;border-radius:18px;padding:0 12px;background:var(--olive);color:#fff;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
